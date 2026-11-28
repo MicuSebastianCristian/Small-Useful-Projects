@@ -1,0 +1,45 @@
+name: Alerta pagina web (la fiecare minut)
+
+on:
+  push:
+    branches: [main]
+    paths: ["7. Alerta Pagina Web ntfy/**"]
+  workflow_dispatch:
+    inputs:
+      url:
+        description: "Pagina urmarita"
+        type: string
+        default: "https://veziaici.net/insula-iubirii-sezonul-10-episodul-23-finala-28-noiembrie/"
+      durata_min:
+        description: "Cat timp ruleaza (minute, maxim 350)"
+        type: string
+        default: "350"
+
+concurrency:
+  group: pagina-web
+  cancel-in-progress: true
+
+defaults:
+  run:
+    working-directory: "7. Alerta Pagina Web ntfy"
+
+jobs:
+  monitor:
+    runs-on: ubuntu-latest
+    timeout-minutes: 358
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - run: pip install requests curl_cffi
+
+      - name: Urmareste pagina
+        env:
+          URL: ${{ inputs.url || 'https://veziaici.net/insula-iubirii-sezonul-10-episodul-23-finala-28-noiembrie/' }}
+          DURATA_MIN: ${{ inputs.durata_min || '350' }}
+          NTFY_TOPIC: ${{ secrets.NTFY_TOPIC || 'garsoniere-bv-9e88aef5' }}
+          INTERVAL: "60"
+        run: python monitor.py
