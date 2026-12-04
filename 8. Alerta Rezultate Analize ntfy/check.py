@@ -231,8 +231,9 @@ def check():
 
 # ---------------------------------------------------------------- main
 def main():
-    if VERBOSE and not COD_ACCES:
-        # debug fara cod: doar verific ca gasesc formularul pe site
+    if not COD_ACCES:
+        # fara cod (secret nesetat): doar verific ca gasesc formularul pe site
+        log("::warning::Lipseste secretul COD_ACCES_ANALIZE. Verific doar formularul.")
         with sync_playwright() as p:
             browser = p.chromium.launch(executable_path=os.environ.get("BROWSER_PATH") or None)
             page = browser.new_page(locale="ro-RO")
