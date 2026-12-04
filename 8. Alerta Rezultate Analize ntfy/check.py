@@ -30,6 +30,7 @@ NTFY_SERVER = os.environ.get("NTFY_SERVER", "https://ntfy.sh")
 STATE_FILE = Path(os.environ.get("STATE_FILE", "state.json"))
 DRY_RUN = os.environ.get("DRY_RUN") == "1"
 VERBOSE = os.environ.get("VERBOSE") == "1"  # doar structura formularului, fara rezultate
+DIAG = os.environ.get("DIAG") == "1"  # cod public al site-ului + cereri de retea (coduri mascate)
 RUN_URL = os.environ.get("RUN_URL", "")
 
 READY, PENDING, BAD_CODE, UNKNOWN, FAIL = "gata", "in_lucru", "cod_gresit", "necunoscut", "eroare"
@@ -172,6 +173,16 @@ def try_once(browser, cod_cerere):
         return FAIL, "", f"nu gasesc formularul (cerere={bool(cerere)}, acces={bool(acces)}, buton={bool(button)})"
 
     before_lines, before_links = page_snapshot(context)
+    net = []
+
+    def mask(u):
+        for secret in (COD_ACCES, cod_cerere, cod_cerere.upper().removeprefix("CA")):
+            if secret:
+                u = u.replace(secret, "***")
+        return u[:200]
+
+    context.on("response", lambda r: net.append(
+        f"{r.request.method} {r.status} {r.request.resource_type} {mask(r.url)}"))
     cerere.fill(cod_cerere)
     acces.fill(COD_ACCES)
     for cb in page.locator("form:has-text('erific') input[type=checkbox]").all():
@@ -191,12 +202,27 @@ def try_once(browser, cod_cerere):
             pass
     time.sleep(3)
     after_lines, after_links = page_snapshot(context)
+    diag_js = ""
+    if DIAG:
+        try:
+            diag_js = page.evaluate("""() => [...document.scripts].map(s => s.src ? 'SRC ' + s.src :
+                (/cmw-an|codAcces|nrCA/.test(s.textContent) ? s.textContent : '')).filter(Boolean).join('\\n----\\n')""")
+        except Exception as e:
+            diag_js = f"(nu pot citi scripturile: {e})"
     context.close()
+    if DIAG:
+        log(f"[diag {'CA+' if cod_cerere.upper().startswith('CA') else ''}nr] cereri dupa click:")
+        for n in net:
+            if not re.search(r"google|facebook|gstatic|doubleclick|\\.(png|jpe?g|svg|webp|woff2?|css)(\\?|$)", n):
+                log("   ", n)
+        log("[diag] scripturi site:")
+        log(diag_js[:15000])
 
     new_lines = sorted(after_lines - before_lines)
     new_links = sorted(after_links - before_links)
     body = "\n".join(new_lines + new_links)
     if not body.strip():
+        log(f"Cod cerere varianta '{'CA+' if cod_cerere.upper().startswith('CA') else ''}nr': pagina nu s-a schimbat")
         return UNKNOWN, "", "pagina nu s-a schimbat dupa trimitere"
 
     t = plain(body)

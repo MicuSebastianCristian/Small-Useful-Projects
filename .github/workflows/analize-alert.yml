@@ -55,6 +55,7 @@ jobs:
           DRY_RUN: ${{ env.IS_DEBUG == 'true' && '1' || '0' }}
           VERBOSE: ${{ env.IS_DEBUG == 'true' && '1' || '0' }}
           STATE_FILE: state.json
+          DIAG: "1"
         run: python check.py
 
       - name: Salveaza starea
