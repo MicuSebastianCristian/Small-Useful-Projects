@@ -1,0 +1,70 @@
+name: Rezultate analize
+
+on:
+  schedule:
+    # din 4 in 4 ore (ora Romaniei, iarna: 02:41, 06:41, 10:41, 14:41, 18:41, 22:41)
+    - cron: "41 */4 * * *"
+  push:
+    # o modificare a scriptului porneste imediat o verificare
+    branches: [main]
+    paths: ["8. Alerta Rezultate Analize ntfy/check.py"]
+  workflow_dispatch:
+    inputs:
+      debug:
+        description: "Test: fara notificari, afiseaza structura formularului (nu si rezultatele)"
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+concurrency:
+  group: analize
+  cancel-in-progress: false
+
+env:
+  IS_DEBUG: ${{ inputs.debug == true }}
+
+defaults:
+  run:
+    working-directory: "8. Alerta Rezultate Analize ntfy"
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - run: |
+          pip install requests playwright
+          python -m playwright install --with-deps chromium
+
+      - name: Verifica rezultatele
+        env:
+          # Codul cererii (CA) de pe bon; singur nu da acces la rezultate
+          COD_CERERE: ${{ secrets.COD_CERERE_ANALIZE || '50043' }}
+          # Codul de acces web de pe cererea de analize: DOAR in secret (Settings > Secrets > Actions)
+          COD_ACCES: ${{ secrets.COD_ACCES_ANALIZE }}
+          NTFY_TOPIC: ${{ secrets.NTFY_TOPIC || 'garsoniere-bv-9e88aef5' }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          DRY_RUN: ${{ env.IS_DEBUG == 'true' && '1' || '0' }}
+          VERBOSE: ${{ env.IS_DEBUG == 'true' && '1' || '0' }}
+          STATE_FILE: state.json
+        run: python check.py
+
+      - name: Salveaza starea
+        if: ${{ env.IS_DEBUG != 'true' }}
+        run: |
+          if [ -n "$(git status --porcelain state.json)" ]; then
+            git config user.name "analize-bot"
+            git config user.email "analize-bot@users.noreply.github.com"
+            git add state.json
+            git commit -m "Analize: actualizare stare"
+            git pull --rebase -q
+            git push
+          fi
