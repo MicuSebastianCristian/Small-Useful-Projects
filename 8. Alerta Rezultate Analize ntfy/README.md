@@ -16,18 +16,18 @@ Verifică **din 4 în 4 ore** dacă rezultatele analizelor de la Spitalul Sf. Co
 |---|---|
 | Prima verificare, încă în lucru | „Monitorizare analize pornită” |
 | Rezultatele par gata | „Analizele sunt gata” (prioritate mare) |
-| Răspunsul portalului s-a schimbat, dar tot în lucru | „S-a schimbat ceva pe portal” (ex. rezultate parțiale) |
+| Portalul afișează altceva decât mesajul obișnuit | „Răspuns neașteptat de la portal” |
 | Codul e respins | „Cod respins de portal” |
-| Eroare tehnică (site căzut, formular schimbat, captcha) | o singură notificare până își revine |
+| Eroare tehnică (portal căzut) | o singură notificare până își revine |
 
 ## Cum funcționează
 
 ```mermaid
 flowchart LR
-    A[GitHub Actions<br/>din 4 în 4 ore] --> B[Chromium headless<br/>completează CA + cod acces]
+    A[GitHub Actions<br/>din 4 în 4 ore] --> B[Portal ATLASmed<br/>VizualizareBA.aspx]
     B --> C{Răspuns portal}
     C -- gata --> D[ntfy: analizele sunt gata]
-    C -- în lucru, schimbat --> E[ntfy: s-a schimbat ceva]
+    C -- „nu este finalizată” --> E[așteaptă 4 ore]
     C --> F[state.json<br/>doar status + hash]
 ```
 

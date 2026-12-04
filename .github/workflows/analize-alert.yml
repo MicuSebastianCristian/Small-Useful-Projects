@@ -11,7 +11,7 @@ on:
   workflow_dispatch:
     inputs:
       debug:
-        description: "Test: fara notificari, afiseaza structura formularului (nu si rezultatele)"
+        description: "Test: fara notificari"
         type: boolean
         default: false
 
@@ -32,7 +32,7 @@ defaults:
 jobs:
   check:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 5
     steps:
       - uses: actions/checkout@v4
 
@@ -40,9 +40,7 @@ jobs:
         with:
           python-version: "3.12"
 
-      - run: |
-          pip install requests playwright
-          python -m playwright install --with-deps chromium
+      - run: pip install requests
 
       - name: Verifica rezultatele
         env:
@@ -53,9 +51,7 @@ jobs:
           NTFY_TOPIC: ${{ secrets.NTFY_TOPIC || 'garsoniere-bv-9e88aef5' }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
           DRY_RUN: ${{ env.IS_DEBUG == 'true' && '1' || '0' }}
-          VERBOSE: ${{ env.IS_DEBUG == 'true' && '1' || '0' }}
           STATE_FILE: state.json
-          DIAG: "1"
         run: python check.py
 
       - name: Salveaza starea

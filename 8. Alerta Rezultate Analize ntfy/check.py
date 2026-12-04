@@ -1,36 +1,40 @@
 """Alerta: rezultatele analizelor de la Spitalul Sf. Constantin Brasov (TEO Health).
 
-Ruleaza din 4 in 4 ore din GitHub Actions. Deschide pagina de rezultate intr-un
-Chromium headless, completeaza codul cererii (CA) si codul de acces web, apasa
-"Verifica rezultatele" si interpreteaza raspunsul portalului.
+Ruleaza din 4 in 4 ore din GitHub Actions. Cere direct pagina portalului ATLASmed
+(aceeasi pe care o deschide butonul "Verifica rezultatele" de pe site):
+
+    VizualizareBA.aspx?nrCA=<cod cerere>&codAcces=<cod acces web>
+
+Cat timp analizele nu sunt gata, portalul raspunde
+"Cererea de analize nu este finalizata! Te rugam sa revii mai tarziu!".
+Cand mesajul dispare si apare buletinul, trimite notificare ntfy.
 
 Confidentialitate (repo-ul este public, la fel si log-urile Actions):
-  * codul de acces vine dintr-un secret GitHub, nu apare in cod;
+  * codul de acces vine dintr-un secret GitHub si e mascat in orice mesaj de eroare;
   * textul rezultatelor nu se scrie niciodata in log, in notificare sau in repo;
-  * state.json pastreaza doar statusul si un hash SHA-256 al raspunsului.
+  * state.json pastreaza doar statusul si un hash al mesajului portalului.
 """
 
 import hashlib
+import html
 import json
 import os
 import re
 import sys
-import time
 from datetime import datetime, timezone
 from pathlib import Path
 
 import requests
-from playwright.sync_api import sync_playwright
 
-PORTAL_URL = os.environ.get("PORTAL_URL", "https://spitalulsfconstantin.ro/rezultate-analize/")
+PORTAL = os.environ.get(
+    "PORTAL", "https://portalspitalulsfconstantin.atlasmed.ro:8181/ATLASmedPortal/VizualizareBA.aspx")
+SITE_URL = "https://spitalulsfconstantin.ro/rezultate-analize/"
 COD_CERERE = os.environ.get("COD_CERERE", "").strip()
 COD_ACCES = os.environ.get("COD_ACCES", "").strip()
 NTFY_TOPIC = os.environ.get("NTFY_TOPIC", "")
 NTFY_SERVER = os.environ.get("NTFY_SERVER", "https://ntfy.sh")
 STATE_FILE = Path(os.environ.get("STATE_FILE", "state.json"))
 DRY_RUN = os.environ.get("DRY_RUN") == "1"
-VERBOSE = os.environ.get("VERBOSE") == "1"  # doar structura formularului, fara rezultate
-DIAG = os.environ.get("DIAG") == "1"  # cod public al site-ului + cereri de retea (coduri mascate)
 RUN_URL = os.environ.get("RUN_URL", "")
 
 READY, PENDING, BAD_CODE, UNKNOWN, FAIL = "gata", "in_lucru", "cod_gresit", "necunoscut", "eroare"
@@ -40,16 +44,29 @@ def log(*a):
     print(*a, flush=True)
 
 
+def mask(s):
+    for secret in (COD_ACCES, COD_CERERE):
+        if secret:
+            s = s.replace(secret, "***")
+    return s
+
+
 def plain(s):
     """Text mic, fara diacritice, spatii normalizate (pentru cautari)."""
     tr = str.maketrans("ăâîșşțţĂÂÎȘŞȚŢ", "aaissttaaisstt")
     return re.sub(r"\s+", " ", s.translate(tr).lower()).strip()
 
 
+def page_text(raw):
+    raw = re.sub(r"(?is)<(script|style|noscript)[^>]*>.*?</\1>", " ", raw)
+    raw = re.sub(r'(?is)<input[^>]*type="hidden"[^>]*>', " ", raw)  # __VIEWSTATE etc.
+    return html.unescape(re.sub(r"<[^>]+>", " ", raw))
+
+
 # ---------------------------------------------------------------- ntfy
 def notify(title, message, priority=3, tags=None, click=None):
     payload = {"topic": NTFY_TOPIC, "title": title, "message": message,
-               "priority": priority, "tags": tags or [], "click": click or PORTAL_URL}
+               "priority": priority, "tags": tags or [], "click": click or SITE_URL}
     if DRY_RUN or not NTFY_TOPIC:
         log(f"[ntfy, nu trimit] {title}")
         return
@@ -58,241 +75,64 @@ def notify(title, message, priority=3, tags=None, click=None):
 
 
 # ---------------------------------------------------------------- portal
-PAT_BAD = r"incorect|invalid|gresit|eronat|nu exista|nu a fost gasit|nu au fost gasit|nu corespund|verificati (datele|codul)"
-PAT_PENDING = (r"in lucru|in curs|in procesare|in asteptare|in prelucrare|nefinalizat|nevalidat|"
-               r"nu (sunt|este) (inca )?(disponibil|gata|finalizat|validat)|partial|neeliberat")
-PAT_READY = r"descarc|download|buletin|validat|finalizat|eliberat|rezultat(e|ele)? (disponibil|gata)|\.pdf"
-CAPTCHA = "iframe[src*='recaptcha'], .g-recaptcha, iframe[src*='hcaptcha'], .h-captcha, .cf-turnstile, iframe[src*='turnstile']"
-
-
-def page_snapshot(context):
-    """Tot textul vizibil si toate link-urile din toate paginile si iframe-urile deschise."""
-    lines, links = set(), set()
-    for pg in context.pages:
-        for fr in pg.frames:
-            try:
-                txt = fr.inner_text("body", timeout=5000)
-                lines.update(l.strip() for l in txt.splitlines() if l.strip())
-                for h in fr.eval_on_selector_all("a[href]", "els => els.map(e => e.href)"):
-                    links.add(h)
-            except Exception:
-                pass
-        links.add(pg.url)
-    return lines, links
-
-
-def first_visible(locators):
-    for loc in locators:
-        try:
-            n = loc.count()
-        except Exception:
-            continue
-        for i in range(n):
-            el = loc.nth(i)
-            try:
-                if el.is_visible():
-                    return el
-            except Exception:
-                pass
-    return None
-
-
-def find_form(page):
-    """Gaseste cele doua campuri si butonul, dupa eticheta, placeholder sau pozitie."""
-    button = first_visible([
-        page.locator("#cmw-an-btn"),  # id-urile reale de pe site (dec. 2026)
-        page.get_by_role("button", name=re.compile(r"verific", re.I)),
-        page.locator("input[type=submit][value*='erific' i]"),
-        page.locator("a:has-text('Verific')"),
-    ])
-    cerere = first_visible([
-        page.locator("#cmw-nrCA"),
-        page.get_by_label(re.compile(r"cod\s*cerere|cerere\s*analize|\bCA\b", re.I)),
-        page.get_by_placeholder(re.compile(r"CA|cerere", re.I)),
-    ])
-    acces = first_visible([
-        page.locator("#cmw-codAcces"),
-        page.get_by_label(re.compile(r"cod\s*(de\s*)?acces|acces\s*web", re.I)),
-        page.get_by_placeholder(re.compile(r"acces|parola|cod web", re.I)),
-    ])
-    if cerere is None or acces is None:
-        # rezerva: primele doua campuri text vizibile din formularul cu butonul de verificare
-        scope = page.locator("form:has-text('erific')")
-        if not scope.count():
-            scope = page.locator("body")
-        fields = scope.first.locator(
-            "input:not([type=hidden]):not([type=submit]):not([type=button])"
-            ":not([type=checkbox]):not([type=radio]):not([type=search])")
-        vis = [fields.nth(i) for i in range(fields.count()) if fields.nth(i).is_visible()]
-        if len(vis) >= 2:
-            cerere, acces = cerere or vis[0], acces or vis[1]
-    return cerere, acces, button
-
-
-def describe_form(page):
-    """Pentru debug: structura formularului (fara date personale)."""
-    for el in page.locator("input, button, select, textarea, form, iframe").all():
-        try:
-            info = el.evaluate("""e => [e.tagName, e.type||'', e.name||'', e.id||'',
-                e.placeholder||'', (e.innerText||e.value||'').slice(0,40),
-                e.action||e.src||'', e.method||''].join(' | ')""")
-            log("  ", info)
-        except Exception:
-            pass
-
-
-def try_once(browser, cod_cerere):
-    context = browser.new_context(locale="ro-RO", user_agent=(
-        "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
-        "(KHTML, like Gecko) Chrome/131.0 Safari/537.36"))
-    page = context.new_page()
-    page.goto(PORTAL_URL, wait_until="domcontentloaded", timeout=60000)
-    try:
-        page.wait_for_load_state("networkidle", timeout=20000)
-    except Exception:
-        pass
-    for txt in ("Accept", "Accepta", "Accept toate", "Sunt de acord", "OK"):  # banner cookie
-        b = page.get_by_role("button", name=re.compile(rf"^{txt}", re.I))
-        if b.count() and b.first.is_visible():
-            try:
-                b.first.click(timeout=3000)
-            except Exception:
-                pass
-            break
-
-    if VERBOSE:
-        log("Structura paginii:")
-        describe_form(page)
-    if page.locator(CAPTCHA).count():
-        context.close()
-        return FAIL, "", "portalul cere captcha"
-
-    cerere, acces, button = find_form(page)
-    if not (cerere and acces and button):
-        context.close()
-        return FAIL, "", f"nu gasesc formularul (cerere={bool(cerere)}, acces={bool(acces)}, buton={bool(button)})"
-
-    before_lines, before_links = page_snapshot(context)
-    net = []
-
-    def mask(u):
-        for secret in (COD_ACCES, cod_cerere, cod_cerere.upper().removeprefix("CA")):
-            if secret:
-                u = u.replace(secret, "***")
-        return u[:200]
-
-    context.on("response", lambda r: net.append(
-        f"{r.request.method} {r.status} {r.request.resource_type} {mask(r.url)}"))
-    cerere.fill(cod_cerere)
-    acces.fill(COD_ACCES)
-    for cb in page.locator("form:has-text('erific') input[type=checkbox]").all():
-        try:
-            if cb.is_visible() and not cb.is_checked():
-                cb.check(timeout=3000)
-        except Exception:
-            pass
-    button.click()
-
-    # raspunsul poate veni in aceeasi pagina, intr-o pagina noua sau intr-un tab nou (ATLASmed)
-    time.sleep(4)
-    for pg in context.pages:
-        try:
-            pg.wait_for_load_state("networkidle", timeout=25000)
-        except Exception:
-            pass
-    time.sleep(3)
-    after_lines, after_links = page_snapshot(context)
-    diag_js = ""
-    if DIAG:
-        try:
-            diag_js = page.evaluate("""() => [...document.scripts].map(s => s.src ? 'SRC ' + s.src :
-                (/cmw-an|codAcces|nrCA/.test(s.textContent) ? s.textContent : '')).filter(Boolean).join('\\n----\\n')""")
-        except Exception as e:
-            diag_js = f"(nu pot citi scripturile: {e})"
-    context.close()
-    if DIAG:
-        log(f"[diag {'CA+' if cod_cerere.upper().startswith('CA') else ''}nr] cereri dupa click:")
-        for n in net:
-            if not re.search(r"google|facebook|gstatic|doubleclick|\\.(png|jpe?g|svg|webp|woff2?|css)(\\?|$)", n):
-                log("   ", n)
-        log("[diag] scripturi site:")
-        log(diag_js[:15000])
-
-    new_lines = sorted(after_lines - before_lines)
-    new_links = sorted(after_links - before_links)
-    body = "\n".join(new_lines + new_links)
-    if not body.strip():
-        log(f"Cod cerere varianta '{'CA+' if cod_cerere.upper().startswith('CA') else ''}nr': pagina nu s-a schimbat")
-        return UNKNOWN, "", "pagina nu s-a schimbat dupa trimitere"
-
-    t = plain(body)
-    if re.search(PAT_BAD, t):
-        status = BAD_CODE
-    elif re.search(PAT_PENDING, t):
-        status = PENDING
-    elif re.search(PAT_READY, t) or any(".pdf" in l.lower() for l in new_links):
-        status = READY
-    else:
-        status = UNKNOWN
-    # hash doar pe text: link-urile/URL-urile pot contine token-uri care se schimba la fiecare rulare
-    digest = hashlib.sha256("\n".join(new_lines).encode()).hexdigest()
-    log(f"Cod cerere varianta '{'CA+' if cod_cerere.upper().startswith('CA') else ''}nr': "
-        f"status={status}, {len(new_lines)} linii noi, {len(new_links)} link-uri noi, hash {digest[:10]}")
-    return status, digest, ""
+PAT_PENDING = r"nu este finalizat|nefinalizat|revii mai tarziu|reveniti mai tarziu|in lucru|in curs"
+PAT_BAD = (r"incorect|invalid|gresit|eronat|nu exista|nu a fost gasit|nu au fost gasit|"
+           r"nu corespund|cod(ul)? de acces")
+PAT_READY = r"\.pdf|<iframe|<embed|<object|application/pdf|descarc|tipar|rezultat|valori de referinta"
 
 
 def check():
-    variants = [COD_CERERE]
-    if not COD_CERERE.upper().startswith("CA"):
-        variants.append("CA" + COD_CERERE)  # pagina da exemplul "CA123456"
-    with sync_playwright() as p:
-        browser = p.chromium.launch(executable_path=os.environ.get("BROWSER_PATH") or None)
-        try:
-            result = None
-            for v in variants:
-                result = try_once(browser, v)
-                if result[0] not in (BAD_CODE, UNKNOWN):
-                    break
-            return result
-        finally:
-            browser.close()
+    r = requests.get(PORTAL, params={"nrCA": COD_CERERE, "codAcces": COD_ACCES}, timeout=60,
+                     headers={"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) "
+                                            "AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36",
+                              "Accept-Language": "ro-RO,ro;q=0.9"})
+    ctype = r.headers.get("content-type", "")
+    if "charset" not in ctype.lower():
+        r.encoding = "utf-8"
+    log(f"Portal -> HTTP {r.status_code}, {ctype.split(';')[0]}, {len(r.content)} bytes")
+    if r.status_code >= 500:
+        return FAIL, "", f"portalul a raspuns HTTP {r.status_code}"
+    if "pdf" in ctype.lower():
+        return READY, hashlib.sha256(r.content).hexdigest(), ""
+
+    text = plain(page_text(r.text))
+    # mesajul portalului (caseta de alerta), fara restul paginii
+    alert = re.search(r'(?is)class="[^"]*alert[^"]*"[^>]*>(.*?)</div>', r.text)
+    msg = plain(page_text(alert.group(1))) if alert else ""
+    digest = hashlib.sha256((msg or text).encode()).hexdigest()
+
+    if re.search(PAT_PENDING, msg or text):
+        status = PENDING
+    elif re.search(PAT_BAD, msg) or (not msg and re.search(PAT_BAD, text) and len(text) < 800):
+        status = BAD_CODE
+    elif re.search(PAT_READY, r.text, re.I):
+        status = READY
+    else:
+        status = UNKNOWN
+    # in log apare doar mesajul de stare al portalului, si doar cand nu e buletinul
+    if status in (PENDING, BAD_CODE, UNKNOWN) and msg and len(msg) < 200:
+        log(f"Mesaj portal: {mask(msg)}")
+    return status, digest, ""
 
 
 # ---------------------------------------------------------------- main
 def main():
-    if not COD_ACCES:
-        # fara cod (secret nesetat): doar verific ca gasesc formularul pe site
-        log("::warning::Lipseste secretul COD_ACCES_ANALIZE. Verific doar formularul.")
-        with sync_playwright() as p:
-            browser = p.chromium.launch(executable_path=os.environ.get("BROWSER_PATH") or None)
-            page = browser.new_page(locale="ro-RO")
-            page.goto(PORTAL_URL, wait_until="domcontentloaded", timeout=60000)
-            try:
-                page.wait_for_load_state("networkidle", timeout=20000)
-            except Exception:
-                pass
-            describe_form(page)
-            c, a, b = find_form(page)
-            log(f"Formular: cerere={bool(c)}, acces={bool(a)}, buton={bool(b)}, "
-                f"captcha={bool(page.locator(CAPTCHA).count())}")
-            browser.close()
-        return
     if not COD_CERERE or not COD_ACCES:
         log("::warning::Lipseste COD_ACCES (secretul COD_ACCES_ANALIZE) sau COD_CERERE. Nu verific nimic.")
         return
 
     state = json.loads(STATE_FILE.read_text()) if STATE_FILE.exists() else {}
     prev_status, prev_hash = state.get("status"), state.get("hash")
+    if prev_status not in (READY, PENDING, BAD_CODE):
+        prev_status = None  # stari vechi (necunoscut) de la versiunea cu browser
 
     try:
         status, digest, err = check()
     except Exception as e:  # noqa: BLE001
-        status, digest, err = FAIL, "", f"{type(e).__name__}: {str(e)[:200]}"
+        status, digest, err = FAIL, "", mask(f"{type(e).__name__}: {str(e)[:200]}")
     log(f"Rezultat: {status} {('(' + err + ')') if err else ''}")
 
-    changed = status != prev_status or bool(digest and digest != prev_hash)
-    run_link = RUN_URL or PORTAL_URL
-
+    run_link = RUN_URL or SITE_URL
     if status == FAIL:
         # eroare tehnica: anunt o singura data, pastrez ultimul status bun
         if not state.get("fail"):
@@ -302,31 +142,33 @@ def main():
             STATE_FILE.write_text(json.dumps({**state, "fail": True}, indent=2) + "\n")
         return
 
-    if status == READY and changed:
+    if status == UNKNOWN:
+        changed = digest != prev_hash  # anunt o singura data pentru acelasi raspuns ciudat
+    else:
+        changed = status != prev_status or bool(digest and digest != prev_hash and status != READY)
+
+    if status == READY and prev_status != READY:
         notify("Analizele sunt gata",
-               "Rezultatele de la Spitalul Sf. Constantin par disponibile. "
-               "Intra pe portal cu codul cererii (CA) si codul de acces de pe bon.",
+               "Buletinul de analize de la Spitalul Sf. Constantin este disponibil pe portal.",
                priority=4, tags=["white_check_mark"])
     elif status == PENDING and prev_status is None:
         notify("Monitorizare analize pornita",
-               "Rezultatele nu sunt inca gata. Verific din 4 in 4 ore si te anunt cand apar.",
+               "Cererea de analize nu este inca finalizata. Verific din 4 in 4 ore si te anunt cand e gata.",
                priority=2, tags=["hourglass"])
-    elif status == PENDING and changed:
-        notify("Analize: s-a schimbat ceva pe portal",
-               "Raspunsul portalului s-a modificat (posibil rezultate partiale). Merita o privire.",
-               priority=3, tags=["eyes"])
     elif status == BAD_CODE and prev_status != BAD_CODE:
         notify("Analize: cod respins de portal",
-               "Portalul spune ca datele de acces nu sunt corecte. Verifica secretul COD_ACCES_ANALIZE.",
+               "Portalul nu accepta codul cererii sau codul de acces. Verifica secretul COD_ACCES_ANALIZE.",
                priority=3, tags=["warning"], click=run_link)
     elif status == UNKNOWN and changed:
-        notify("Analize: raspuns neclar de la portal",
-               "Nu pot interpreta raspunsul portalului. Verifica manual pe site.",
+        notify("Analize: raspuns neasteptat de la portal",
+               "Portalul nu mai afiseaza mesajul obisnuit. Verifica manual, poate sunt gata.",
                priority=3, tags=["question"])
 
+    if status == UNKNOWN:
+        status = prev_status or UNKNOWN  # nu pierd starea buna din cauza unui raspuns ciudat
     new_state = {"status": status, "hash": digest or prev_hash, "fail": False,
                  "updated": datetime.now(timezone.utc).isoformat(timespec="minutes")}
-    if not DRY_RUN and (changed or state.get("fail")):
+    if not DRY_RUN and (changed or state.get("fail") or state.get("status") != status):
         STATE_FILE.write_text(json.dumps(new_state, indent=2) + "\n")
 
 
