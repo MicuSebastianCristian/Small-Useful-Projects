@@ -99,15 +99,18 @@ def first_visible(locators):
 def find_form(page):
     """Gaseste cele doua campuri si butonul, dupa eticheta, placeholder sau pozitie."""
     button = first_visible([
+        page.locator("#cmw-an-btn"),  # id-urile reale de pe site (dec. 2026)
         page.get_by_role("button", name=re.compile(r"verific", re.I)),
         page.locator("input[type=submit][value*='erific' i]"),
         page.locator("a:has-text('Verific')"),
     ])
     cerere = first_visible([
+        page.locator("#cmw-nrCA"),
         page.get_by_label(re.compile(r"cod\s*cerere|cerere\s*analize|\bCA\b", re.I)),
         page.get_by_placeholder(re.compile(r"CA|cerere", re.I)),
     ])
     acces = first_visible([
+        page.locator("#cmw-codAcces"),
         page.get_by_label(re.compile(r"cod\s*(de\s*)?acces|acces\s*web", re.I)),
         page.get_by_placeholder(re.compile(r"acces|parola|cod web", re.I)),
     ])
