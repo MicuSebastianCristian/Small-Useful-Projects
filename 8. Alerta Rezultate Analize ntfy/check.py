@@ -231,6 +231,22 @@ def check():
 
 # ---------------------------------------------------------------- main
 def main():
+    if VERBOSE and not COD_ACCES:
+        # debug fara cod: doar verific ca gasesc formularul pe site
+        with sync_playwright() as p:
+            browser = p.chromium.launch(executable_path=os.environ.get("BROWSER_PATH") or None)
+            page = browser.new_page(locale="ro-RO")
+            page.goto(PORTAL_URL, wait_until="domcontentloaded", timeout=60000)
+            try:
+                page.wait_for_load_state("networkidle", timeout=20000)
+            except Exception:
+                pass
+            describe_form(page)
+            c, a, b = find_form(page)
+            log(f"Formular: cerere={bool(c)}, acces={bool(a)}, buton={bool(b)}, "
+                f"captcha={bool(page.locator(CAPTCHA).count())}")
+            browser.close()
+        return
     if not COD_CERERE or not COD_ACCES:
         log("::warning::Lipseste COD_ACCES (secretul COD_ACCES_ANALIZE) sau COD_CERERE. Nu verific nimic.")
         return
