@@ -7,7 +7,7 @@ on:
   push:
     # o modificare a scriptului porneste imediat o verificare
     branches: [main]
-    paths: ["8. Alerta Rezultate Analize ntfy/check.py"]
+    paths: ["8. Alerta Rezultate Analize ntfy/check.py", ".github/workflows/analize-alert.yml"]
   workflow_dispatch:
     inputs:
       debug:
