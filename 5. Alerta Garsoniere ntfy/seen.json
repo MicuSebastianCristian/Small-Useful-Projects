@@ -181,6 +181,7 @@
   "fp:oportunitate21mpcucentralaproprienoua|21|36500",
   "fp:oportunitatedevanzare2cameredecaminpeace|26|36500",
   "fp:oportunitategarsonieraconf2inactecumulti|25|47000",
+  "fp:proprietarcamera24mpcubucatariesibaiepro|24|49900",
   "fp:proprietarvandcamerainuzina2|22|39500",
   "fp:proprietarvandgarsonierainuzina2|22|39500",
   "fp:proprietarvandgarsonierainuzina2|22|44900",
@@ -199,6 +200,7 @@
   "fp:vandcameracamincudusinterior|10|19990",
   "fp:vandcameracamincudusinterior|10|19999",
   "fp:vandcameracaminstrlmiei|10|21000",
+  "fp:vandcameracubaieproprieinflorilorbrasov|15|28000",
   "fp:vandcameradecamin12mpbaiecomunagemeniipo|12|19000",
   "fp:vandcameradecaminbrasovzonagemenii12mpco|0|22000",
   "fp:vandcameradecamincubaieproprieincartieru|12|35500",
@@ -423,6 +425,8 @@
   "olx:312643592",
   "olx:312656831",
   "olx:312664897",
+  "olx:312692253",
+  "olx:312693300",
   "storia:10067191",
   "storia:10311936",
   "storia:10315223",
@@ -572,5 +576,5 @@
   "storia:10829332",
   "storia:10830280"
  ],
- "last_run": "2026-12-04T16:15:07+00:00"
+ "last_run": "2026-12-05T16:29:19+00:00"
 }
