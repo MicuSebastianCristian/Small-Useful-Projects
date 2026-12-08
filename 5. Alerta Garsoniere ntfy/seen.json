@@ -39,6 +39,7 @@
   "fp:cameradecaminnouabrasovstradabrazilor|20|44000",
   "fp:cameradecaminrenovataidealapentrustudent|11|29000",
   "fp:cameradecaminrenovatidealpentruinvestiie|11|29500",
+  "fp:cameradecamintractorulbrasov|21|47000",
   "fp:cameradecaminzonaflorilor|10|18000",
   "fp:cameradecaminzonagemeniiflorilor|10|17500",
   "fp:cameradevanzarezonaastraet1renovatarecen|10|20000",
@@ -190,6 +191,7 @@
   "fp:proprietarvandcamerainuzina2|22|39500",
   "fp:proprietarvandgarsonierainuzina2|22|39500",
   "fp:proprietarvandgarsonierainuzina2|22|44900",
+  "fp:proprietarvandgarsonierapealeeaconstruct|24|43990",
   "fp:proprietarvandgarsonierapealeeaconstruct|24|44400",
   "fp:proprietarvandgarsonierapealeeaconstruct|24|44500",
   "fp:proprietarvandgarsonierapealeeaconstruct|24|44750",
@@ -215,6 +217,7 @@
   "fp:vandgarsonieracameradecaminaleeaconstruc|20|42000",
   "fp:vandgarsonieracartiertractorulpealeeacon|24|44850",
   "fp:vandgarsonieracartiertractorulpealeeacon|24|44950",
+  "fp:vandgarsonierade12mp|12|30000",
   "fp:vandgarsonieragatademutat|21|45000",
   "fp:vandgarsonieramobilatasiutilata|24|48000",
   "fp:vandgasornieraurgentnuzina2|21|40000",
@@ -400,6 +403,7 @@
   "olx:312070115",
   "olx:312089554",
   "olx:312105407",
+  "olx:312135581",
   "olx:312135724",
   "olx:312136195",
   "olx:312163773",
@@ -437,6 +441,7 @@
   "olx:312700037",
   "olx:312720447",
   "olx:312743365",
+  "olx:312763972",
   "storia:10067191",
   "storia:10311936",
   "storia:10315223",
@@ -586,7 +591,9 @@
   "storia:10829332",
   "storia:10830280",
   "storia:10832090",
-  "storia:10834198"
+  "storia:10834198",
+  "storia:10835578",
+  "storia:10836291"
  ],
- "last_run": "2026-12-07T20:56:44+00:00"
+ "last_run": "2026-12-08T19:40:20+00:00"
 }
