@@ -49,6 +49,7 @@
   "fp:cameramobilatainbloctipvila|10|25000",
   "fp:cameramobilatasiutilatabaieproprietracto|24|43900",
   "fp:cameramodificatngarsonier21mpet2stradaln|21|45000",
+  "fp:camerarenovatamobilatautilataflorilor|13|22000",
   "fp:camercmingarsonierbraov|27|37000",
   "fp:camerdecmincubaiepropriezonafloriloritcc|12|19900",
   "fp:camerdecmintractorul|13|26000",
@@ -197,6 +198,7 @@
   "fp:proprietarvandcamerainuzina2|22|39500",
   "fp:proprietarvandgarsonierainuzina2|22|39500",
   "fp:proprietarvandgarsonierainuzina2|22|44900",
+  "fp:proprietarvandgarsonierapealeeaconstruct|24|43900",
   "fp:proprietarvandgarsonierapealeeaconstruct|24|43990",
   "fp:proprietarvandgarsonierapealeeaconstruct|24|44400",
   "fp:proprietarvandgarsonierapealeeaconstruct|24|44500",
@@ -456,6 +458,8 @@
   "olx:312828209",
   "olx:312829075",
   "olx:312831428",
+  "olx:312847415",
+  "olx:312855136",
   "storia:10067191",
   "storia:10311936",
   "storia:10315223",
@@ -612,7 +616,9 @@
   "storia:10839523",
   "storia:10840585",
   "storia:10840677",
-  "storia:10840911"
+  "storia:10840911",
+  "storia:10841810",
+  "storia:10842699"
  ],
- "last_run": "2026-12-09T22:40:49+00:00"
+ "last_run": "2026-12-11T00:30:36+00:00"
 }
