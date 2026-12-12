@@ -88,6 +88,7 @@
   "fp:garsoniera24mppartermobilatautilatazonat|24|45000",
   "fp:garsoniera32mpcuprivelistespremunti|32|52700",
   "fp:garsoniera32mpcuprivelistespremunti|32|52800",
+  "fp:garsoniera40mp53320eurotvainclusdirectde|40|53320",
   "fp:garsonierabrasovjudetulbrasov|21|26700",
   "fp:garsonieracameramobilatasiutilatapretabi|12|31900",
   "fp:garsonieracompletmobita|22|43000",
@@ -218,10 +219,12 @@
   "fp:vandcameracamincudusinterior|10|19999",
   "fp:vandcameracamincudusinterior|10|21000",
   "fp:vandcameracaminstrlmiei|10|21000",
+  "fp:vandcameracamin|20|55000",
   "fp:vandcameracubaieproprieinflorilorbrasov|15|28000",
   "fp:vandcameradecamin12mpbaiecomunagemeniipo|12|19000",
   "fp:vandcameradecaminbrasovzonagemenii12mpco|0|22000",
   "fp:vandcameradecamincubaieproprieincartieru|12|35500",
+  "fp:vandcameradecamininchiriez|10|20500",
   "fp:vandcameradecamin|10|21000",
   "fp:vandgarsonieracameradecaminaleeaconstruc|20|40500",
   "fp:vandgarsonieracameradecaminaleeaconstruc|20|42000",
@@ -244,6 +247,7 @@
   "fp:vndgarsoniera24mpzonaastra|24|43000",
   "fp:vndgarsoniera24mpzonaastra|24|44900",
   "fp:vndgarsoniera24mpzonaastra|24|45500",
+  "fp:vndgarsonieracartiernoua|25|55000",
   "fp:vndgarsonieranuzina2|22|45000",
   "fp:vndgarsonierasubcetatesampetru|38|13686",
   "fp:vndgarsoniernbraovtractorulzonacoresi460|23|46000",
@@ -460,7 +464,12 @@
   "olx:312831428",
   "olx:312847415",
   "olx:312855136",
+  "olx:312888372",
   "storia:10067191",
+  "storia:10137236",
+  "storia:10248367",
+  "storia:10251592",
+  "storia:10293751",
   "storia:10311936",
   "storia:10315223",
   "storia:10319770",
@@ -618,7 +627,8 @@
   "storia:10840677",
   "storia:10840911",
   "storia:10841810",
-  "storia:10842699"
+  "storia:10842699",
+  "storia:10845517"
  ],
- "last_run": "2026-12-11T00:30:36+00:00"
+ "last_run": "2026-12-12T00:42:46+00:00"
 }
