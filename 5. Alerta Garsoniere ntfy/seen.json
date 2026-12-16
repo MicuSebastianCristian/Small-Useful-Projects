@@ -55,6 +55,7 @@
   "fp:camerarenovatamobilatautilataflorilor|13|22000",
   "fp:camercmingarsonierbraov|27|37000",
   "fp:camerdecmincubaiepropriezonafloriloritcc|12|19900",
+  "fp:camerdecminnsorit12mptractorulcomision0|12|18900",
   "fp:camerdecmintractorul|13|26000",
   "fp:camerdecmintractorul|13|26500",
   "fp:camerdevnzarecentralafibraov11mpcamerade|11|27999",
@@ -172,6 +173,7 @@
   "fp:garsonierazonatractorulkaufland|22|52800",
   "fp:garsonierazonatractorul|21|39900",
   "fp:garsonierbalconibecimobilatiutilat|29|54990",
+  "fp:garsonierconfortabil13decembriebraovmobi|21|49350",
   "fp:garsoniercubalconrenovatanbraov|30|51900",
   "fp:garsonierdecomandat32mpbalconiparternalt|32|53900",
   "fp:garsonierdecomandat32mpnouaparternaltmob|32|53900",
@@ -498,6 +500,8 @@
   "olx:312960639",
   "olx:312966457",
   "olx:313002550",
+  "olx:313026238",
+  "olx:313029240",
   "storia:10011980",
   "storia:10015786",
   "storia:10026798",
@@ -677,6 +681,8 @@
   "storia:10848347",
   "storia:10849020",
   "storia:10852228",
+  "storia:10853751",
+  "storia:10854118",
   "storia:8714749",
   "storia:8866706",
   "storia:9111213",
@@ -690,5 +696,5 @@
   "storia:9909252",
   "storia:9915916"
  ],
- "last_run": "2026-12-16T03:03:34+00:00"
+ "last_run": "2026-12-16T18:12:46+00:00"
 }
