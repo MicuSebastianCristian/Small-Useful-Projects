@@ -266,6 +266,7 @@
   "fp:vandgarsonieramobilatasiutilata|24|48000",
   "fp:vandgarsonierapiataastrabrasov|10|22000",
   "fp:vandgarsonierazonatractorul|15|35000",
+  "fp:vandgarsonierazonatractorul|20|40500",
   "fp:vandgasornierainuzina2|22|40000",
   "fp:vandgasornieraurgentnuzina2|21|40000",
   "fp:vanzaregarsoniera22mpastra|22|36000",
@@ -522,6 +523,7 @@
   "olx:313064186",
   "olx:313082651",
   "olx:313087386",
+  "olx:313135988",
   "storia:10011980",
   "storia:10015786",
   "storia:10026798",
@@ -726,5 +728,5 @@
   "storia:9909252",
   "storia:9915916"
  ],
- "last_run": "2026-12-19T13:28:31+00:00"
+ "last_run": "2026-12-20T13:38:09+00:00"
 }
