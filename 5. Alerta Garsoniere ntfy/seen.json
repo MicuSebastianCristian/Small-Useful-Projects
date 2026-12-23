@@ -130,6 +130,7 @@
   "fp:garsonieradevanzare30mpstrvisinuluicarti|31|53500",
   "fp:garsonieradevanzare30mpstrvisinuluicarti|31|53900",
   "fp:garsonieradevanzarebartolomeubrasov|24|43000",
+  "fp:garsonieradevanzaredaciacraiterbrasov|24|44900",
   "fp:garsonieradevanzarerenovataparterzonatra|24|44900",
   "fp:garsonieradevanzarerulmentul|24|41800",
   "fp:garsonieradevanzaretractorul|24|46800",
@@ -530,6 +531,8 @@
   "olx:313135988",
   "olx:313158622",
   "olx:313160967",
+  "olx:313199275",
+  "olx:313209385",
   "storia:10011980",
   "storia:10015786",
   "storia:10026798",
@@ -722,6 +725,8 @@
   "storia:10857569",
   "storia:10858282",
   "storia:10861393",
+  "storia:10863370",
+  "storia:10863837",
   "storia:8714749",
   "storia:8866706",
   "storia:9111213",
@@ -735,5 +740,5 @@
   "storia:9909252",
   "storia:9915916"
  ],
- "last_run": "2026-12-22T15:12:45+00:00"
+ "last_run": "2026-12-23T15:03:20+00:00"
 }
