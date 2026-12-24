@@ -74,6 +74,8 @@
   "fp:comision0camercubaiecentralazonaastratef|10|32000",
   "fp:comision0camerrenovatcompletzonaastratef|10|32000",
   "fp:comision0camerrenovatcompletzonaastratef|10|33000",
+  "fp:comision0garsonierdevnzareetajintermedia|22|45000",
+  "fp:comision0garsonierdevnzareetajintermedia|23|45000",
   "fp:comision0garsonierdevnzarenbraovuzina2mo|25|45000",
   "fp:devanzarecameracamin960mp19800euro|10|19800",
   "fp:devanzarecameradecamincartiernoua|22|55000",
@@ -533,6 +535,7 @@
   "olx:313160967",
   "olx:313199275",
   "olx:313209385",
+  "olx:313219929",
   "storia:10011980",
   "storia:10015786",
   "storia:10026798",
@@ -727,6 +730,7 @@
   "storia:10861393",
   "storia:10863370",
   "storia:10863837",
+  "storia:10864424",
   "storia:8714749",
   "storia:8866706",
   "storia:9111213",
@@ -740,5 +744,5 @@
   "storia:9909252",
   "storia:9915916"
  ],
- "last_run": "2026-12-23T15:03:20+00:00"
+ "last_run": "2026-12-24T14:59:58+00:00"
 }
