@@ -40,6 +40,7 @@
   "fp:cameradecamindevanzarezonatractorul|12|16000",
   "fp:cameradecamindevanzare|11|20000",
   "fp:cameradecamindevanzare|12|22000",
+  "fp:cameradecamingemeniilamaiteiposibilitate|12|19000",
   "fp:cameradecaminmobilataincentrulciviclanga|20|32500",
   "fp:cameradecaminmobilatautilatazonatractoru|24|44900",
   "fp:cameradecaminnouabrasovstradabrazilor|20|44000",
@@ -538,6 +539,7 @@
   "olx:313209385",
   "olx:313219929",
   "olx:313244184",
+  "olx:313252710",
   "storia:10011980",
   "storia:10015786",
   "storia:10026798",
@@ -733,6 +735,7 @@
   "storia:10863370",
   "storia:10863837",
   "storia:10864424",
+  "storia:10865126",
   "storia:8714749",
   "storia:8866706",
   "storia:9111213",
@@ -746,5 +749,5 @@
   "storia:9909252",
   "storia:9915916"
  ],
- "last_run": "2026-12-25T14:59:47+00:00"
+ "last_run": "2026-12-26T14:22:33+00:00"
 }
