@@ -140,6 +140,7 @@
   "fp:garsonieradevanzarerenovataparterzonatra|24|44900",
   "fp:garsonieradevanzarerulmentul|24|41800",
   "fp:garsonieradevanzaretractorul|24|46800",
+  "fp:garsonieradevanzareuzina2|30|49900",
   "fp:garsonieradevanzarezonaspitaluljudetean|24|55000",
   "fp:garsonieradevanzare|22|46000",
   "fp:garsonieradevanzare|24|38900",
@@ -545,6 +546,8 @@
   "olx:313244184",
   "olx:313252710",
   "olx:313276472",
+  "olx:313318055",
+  "olx:313324326",
   "storia:10011980",
   "storia:10015786",
   "storia:10026798",
@@ -741,6 +744,8 @@
   "storia:10863837",
   "storia:10864424",
   "storia:10865126",
+  "storia:10868695",
+  "storia:10868985",
   "storia:8714749",
   "storia:8866706",
   "storia:9111213",
@@ -754,5 +759,5 @@
   "storia:9909252",
   "storia:9915916"
  ],
- "last_run": "2026-12-28T18:01:33+00:00"
+ "last_run": "2026-12-29T15:54:21+00:00"
 }
