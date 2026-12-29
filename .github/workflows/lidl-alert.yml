@@ -1,0 +1,68 @@
+name: Joburi Lidl Brasov
+
+on:
+  schedule:
+    # de 4 ori pe ora: GitHub sare des peste rulari, asa cresc sansele
+    # scriptul sare peste orele 23:00 - 06:59 (ora Romaniei)
+    - cron: "8,23,38,53 * * * *"
+  push:
+    branches: [main]
+    paths: ["9. Alerta Joburi Lidl ntfy/check.py"]
+  workflow_dispatch:
+    inputs:
+      debug:
+        description: "Test: fara notificari, afiseaza ce a gasit"
+        type: boolean
+        default: false
+      raza_km:
+        description: "Raza in km in jurul Brasovului"
+        type: string
+        default: "25"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: lidl
+  cancel-in-progress: false
+
+env:
+  IS_DEBUG: ${{ inputs.debug == true }}
+
+defaults:
+  run:
+    working-directory: "9. Alerta Joburi Lidl ntfy"
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - run: pip install requests
+
+      - name: Cauta joburi
+        env:
+          NTFY_TOPIC: ${{ secrets.NTFY_TOPIC || 'garsoniere-bv-9e88aef5' }}
+          SCHEDULE: ${{ github.event.schedule }}
+          RAZA_KM: ${{ inputs.raza_km || '25' }}
+          DRY_RUN: ${{ env.IS_DEBUG == 'true' && '1' || '0' }}
+          STATE_FILE: ${{ env.IS_DEBUG == 'true' && 'state-debug.json' || 'state.json' }}
+        run: python check.py
+
+      - name: Salveaza starea
+        if: ${{ always() && env.IS_DEBUG != 'true' }}
+        run: |
+          if [ -n "$(git status --porcelain state.json)" ]; then
+            git config user.name "lidl-bot"
+            git config user.email "lidl-bot@users.noreply.github.com"
+            git add state.json
+            git commit -m "Lidl: actualizare stare"
+            git pull --rebase -q
+            git push
+          fi
