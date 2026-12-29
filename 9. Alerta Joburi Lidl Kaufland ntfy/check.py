@@ -1,6 +1,6 @@
-"""Alerta: joburi noi la Lidl in Brasov si imprejurimi (implicit 25 km).
+"""Alerta: joburi noi la Lidl si Kaufland in Brasov si imprejurimi (implicit 25 km).
 
-Filtrul de locatie al site-ului intoarce 0 rezultate in jurul Brasovului chiar
+Ambele site-uri au acelasi API. Filtrul de locatie de la Lidl intoarce 0 rezultate in jurul Brasovului chiar
 si cu raza de 200 km, desi exista joburi in zona. De aceea scriptul ia toate
 joburile din tara si calculeaza singur distanta.
 """
@@ -17,8 +17,10 @@ from zoneinfo import ZoneInfo
 
 import requests
 
-API = "https://cariere.lidl.ro/api/v1/search"
-SITE = "https://cariere.lidl.ro/cautare-joburi"
+FIRME = {
+    "lidl": {"nume": "Lidl", "baza": "https://cariere.lidl.ro"},
+    "kaufland": {"nume": "Kaufland", "baza": "https://cariere.kaufland.ro"},
+}
 LAT, LON = 45.6426802, 25.5887252
 RAZA_KM = float(os.environ.get("RAZA_KM") or "25")
 NTFY_TOPIC = os.environ.get("NTFY_TOPIC", "")
@@ -33,33 +35,33 @@ def log(*a):
     print(*a, flush=True)
 
 
-def fetch_page(page):
+def fetch_page(baza, page):
     params = {"general": json.dumps({"page": page, "resultsPerPage": PAGE_SIZE,
                                      "sortField": "", "sortOrder": "asc"})}
     for attempt in range(3):
         try:
-            r = requests.get(API, params=params, timeout=30,
+            r = requests.get(f"{baza}/api/v1/search", params=params, timeout=30,
                              headers={"Accept": "application/json"})
             r.raise_for_status()
             return r.json()
         except (requests.RequestException, ValueError) as e:
-            log(f"[lidl] incercarea {attempt + 1}: {e}")
+            log(f"[{baza}] incercarea {attempt + 1}: {e}")
             if attempt == 2:
                 raise
             time.sleep(5 * (attempt + 1))
 
 
-def fetch_jobs():
+def fetch_jobs(baza):
     jobs = {}
     for page in range(1, 21):
-        data = fetch_page(page)
+        data = fetch_page(baza, page)
         batch = data["jobs"]
         for j in batch:
             jobs[job_id(j)] = j
         if not batch or len(jobs) >= data["meta"]["totalCount"]:
             break
-    if not jobs:  # Lidl are mereu joburi in tara; 0 inseamna ca s-a schimbat API-ul
-        raise RuntimeError("API-ul Lidl a intors 0 joburi pentru toata tara")
+    if not jobs:  # exista mereu joburi in tara; 0 inseamna ca s-a schimbat API-ul
+        raise RuntimeError("API-ul a intors 0 joburi pentru toata tara")
     return jobs
 
 
@@ -92,7 +94,7 @@ def matches(j):
     return "brasov" in norm(f"{j.get('title')} {(j.get('location') or {}).get('city')}")
 
 
-def ntfy(title, body, url=SITE, priority=3, tags="shopping_cart"):
+def ntfy(title, body, url, priority=3, tags="shopping_cart"):
     if DRY_RUN or not NTFY_TOPIC:
         log(f"[ntfy dry] {title} | {body} | {url}")
         return
@@ -105,16 +107,53 @@ def ntfy(title, body, url=SITE, priority=3, tags="shopping_cart"):
     time.sleep(1)
 
 
-def notify_job(j):
+def notify_job(firma, j):
     loc = j.get("location") or {}
     place = ", ".join(x for x in (loc.get("city"), loc.get("address")) if x)
     info = " · ".join(x for x in (j.get("contractType"), j.get("salaryValue")) if x)
     body = "\n".join(x for x in (place, info) if x) or "Vezi detalii pe site"
-    ntfy(f"Job Lidl: {j.get('title')}", body, url=j.get("jobDetailUrl") or SITE, priority=4)
+    ntfy(f"Job {firma['nume']}: {j.get('title')}", body,
+         url=j.get("jobDetailUrl") or firma["baza"], priority=4)
 
 
 def save(state):
     STATE_FILE.write_text(json.dumps(state, indent=1, ensure_ascii=False) + "\n")
+
+
+def check(cheie, firma, state):
+    """Verifica o firma si actualizeaza state[cheie]."""
+    nume, baza = firma["nume"], firma["baza"]
+    first_run = cheie not in state
+    st = state.get(cheie, {"seen": []})
+    seen = set(st["seen"])
+
+    try:
+        jobs = fetch_jobs(baza)
+    except Exception as e:
+        log(f"[{cheie}] eroare: {e}")
+        st["erori"] = st.get("erori", 0) + 1
+        if st["erori"] == ERORI_PANA_LA_ALERTA:
+            ntfy(f"Alerta {nume} nu mai merge", "Site-ul nu raspunde sau s-a schimbat. "
+                 "Daca isi revine, te anunt in continuare cand apare un job.",
+                 url=baza, tags="warning")
+        if not first_run:
+            state[cheie] = st
+        return
+
+    local = {i: j for i, j in jobs.items() if matches(j)}
+    new = {i: j for i, j in local.items() if i not in seen}
+    log(f"[{cheie}] in tara: {len(jobs)}, in zona: {len(local)}, noi: {len(new)}")
+
+    if first_run and not local:
+        ntfy(f"Alerta joburi {nume} pornita", f"Acum nu e niciun job la {nume} in Brasov "
+             f"(raza {RAZA_KM:g} km). Te anunt cand apare unul.", url=baza)
+
+    try:
+        for i, j in new.items():
+            notify_job(firma, j)
+            seen.add(i)  # doar dupa ce notificarea a plecat
+    finally:
+        state[cheie] = {"seen": sorted(seen)}
 
 
 def main():
@@ -123,38 +162,18 @@ def main():
         log(f"Sar peste: e ora {hour} in Romania")
         return 0
 
-    first_run = not STATE_FILE.exists()
-    state = {} if first_run else json.loads(STATE_FILE.read_text())
-    seen = set(state.get("seen", []))
-
-    try:
-        jobs = fetch_jobs()
-    except Exception as e:
-        log(f"[lidl] eroare: {e}")
-        state["erori"] = state.get("erori", 0) + 1
-        if state["erori"] == ERORI_PANA_LA_ALERTA:
-            ntfy("Alerta Lidl nu mai merge", "Site-ul nu raspunde sau s-a schimbat. "
-                 "Te anunt din nou cand apare un job, daca isi revine.", tags="warning")
-        if not first_run:
-            save(state)
-        return 0 if not first_run else 1
-
-    local = {i: j for i, j in jobs.items() if matches(j)}
-    new = {i: j for i, j in local.items() if i not in seen}
-    log(f"Joburi in tara: {len(jobs)}, in zona: {len(local)}, noi: {len(new)}")
-
-    if first_run and not local:
-        ntfy("Alerta joburi Lidl pornita", f"Acum nu e niciun job la Lidl in Brasov "
-             f"(raza {RAZA_KM:g} km). Te anunt cand apare unul.")
-
-    try:
-        for i, j in new.items():
-            notify_job(j)
-            seen.add(i)  # doar dupa ce notificarea a plecat
-    finally:
-        # luna se schimba o data pe luna: un commit care tine programarea activa in GitHub
-        save({"seen": sorted(seen), "luna": datetime.now(timezone.utc).strftime("%Y-%m")})
-    return 0
+    state = json.loads(STATE_FILE.read_text()) if STATE_FILE.exists() else {}
+    cod = 0
+    for cheie, firma in FIRME.items():
+        try:
+            check(cheie, firma, state)
+        except Exception as e:  # o firma cu probleme nu o opreste pe cealalta
+            log(f"[{cheie}] eroare la notificare: {e}")
+            cod = 1
+    # luna se schimba o data pe luna: un commit care tine programarea activa in GitHub
+    state["luna"] = datetime.now(timezone.utc).strftime("%Y-%m")
+    save(state)
+    return cod
 
 
 if __name__ == "__main__":

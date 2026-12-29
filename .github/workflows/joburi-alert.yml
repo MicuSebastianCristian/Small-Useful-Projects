@@ -1,4 +1,4 @@
-name: Joburi Lidl Brasov
+name: Joburi Lidl si Kaufland Brasov
 
 on:
   schedule:
@@ -7,7 +7,7 @@ on:
     - cron: "8,23,38,53 * * * *"
   push:
     branches: [main]
-    paths: ["9. Alerta Joburi Lidl ntfy/check.py"]
+    paths: ["9. Alerta Joburi Lidl Kaufland ntfy/check.py"]
   workflow_dispatch:
     inputs:
       debug:
@@ -23,7 +23,7 @@ permissions:
   contents: write
 
 concurrency:
-  group: lidl
+  group: joburi
   cancel-in-progress: false
 
 env:
@@ -31,7 +31,7 @@ env:
 
 defaults:
   run:
-    working-directory: "9. Alerta Joburi Lidl ntfy"
+    working-directory: "9. Alerta Joburi Lidl Kaufland ntfy"
 
 jobs:
   check:
@@ -59,10 +59,10 @@ jobs:
         if: ${{ always() && env.IS_DEBUG != 'true' }}
         run: |
           if [ -n "$(git status --porcelain state.json)" ]; then
-            git config user.name "lidl-bot"
-            git config user.email "lidl-bot@users.noreply.github.com"
+            git config user.name "joburi-bot"
+            git config user.email "joburi-bot@users.noreply.github.com"
             git add state.json
-            git commit -m "Lidl: actualizare stare"
+            git commit -m "Joburi: actualizare stare"
             git pull --rebase -q
             git push
           fi
